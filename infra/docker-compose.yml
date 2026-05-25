@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: ankane/pgvector:latest
+    container_name: rag_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rag_app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    container_name: rag_redis
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ../backend
+    container_name: rag_api
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_SERVER=postgres
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - ../.env
+    volumes:
+      - ../backend:/app
+
+  worker:
+    build: ../backend
+    container_name: rag_worker
+    command: ["arq", "app.workers.tasks.WorkerSettings"]
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      - POSTGRES_SERVER=postgres
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - ../.env
+
+  frontend:
+    build: ../frontend
+    container_name: rag_frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+
+volumes:
+  pgdata:

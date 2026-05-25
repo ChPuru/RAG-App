@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+sqlalchemy
+psycopg2-binary
+pgvector
+redis
+arq
+python-multipart
+python-dotenv
+openai
+tiktoken
+pymupdf
+tenacity
+alembic
